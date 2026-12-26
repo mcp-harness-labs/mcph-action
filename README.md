@@ -52,6 +52,31 @@ jobs:
 
 The first pull request has nothing to compare with until a push to `main` has run.
 
+## Evals
+
+With eval suites in `mcph.yaml`, the action can run them too. GitHub's runners have no coding agent, so for the
+`claude` preset, install Claude Code before the action and pass it a credential:
+
+```yaml
+      - run: npm install -g @anthropic-ai/claude-code
+      - uses: mcp-harness-labs/mcph-action@v1
+        with:
+          config: mcph.yaml
+          resolve-names: "true"
+          run-evals: "true"
+        env:
+          MCPH_REDACTION_KEY: ${{ secrets.MCPH_REDACTION_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # or CLAUDE_CODE_OAUTH_TOKEN
+```
+
+Every run calls a model, on each pull request and each push to `main`. Pull requests from forks get no secrets,
+so their evals cannot sign in.
+
+[Running Evals in GitHub](https://mcp-harness-labs.github.io/mcph/latest/integrations/github/evals/) covers
+writing the tasks, saving the credential and capping the cost. For a working setup, see
+[`demo-server`](https://github.com/mcp-harness-labs/demo-server) and its
+[eval regression sample](https://github.com/mcp-harness-labs/demo-server/pull/9).
+
 ## Inputs
 
 | Input | Default | Meaning |
