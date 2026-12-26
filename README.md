@@ -52,6 +52,31 @@ jobs:
 
 The first pull request has nothing to compare with until a push to `main` has run.
 
+## Evals
+
+With eval suites in `mcph.yaml`, the action can run them too. GitHub's runners have no coding agent, so for the
+`claude` preset, install Claude Code before the action and pass it a credential:
+
+```yaml
+      - run: npm install -g @anthropic-ai/claude-code
+      - uses: mcp-harness-labs/mcph-action@v1
+        with:
+          config: mcph.yaml
+          resolve-names: "true"
+          run-evals: "true"
+        env:
+          MCPH_REDACTION_KEY: ${{ secrets.MCPH_REDACTION_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }} # or CLAUDE_CODE_OAUTH_TOKEN
+```
+
+Every run calls a model, on each pull request and each push to `main`. Pull requests from forks get no secrets,
+so their evals cannot sign in.
+
+[Running Evals in GitHub](https://mcp-harness-labs.github.io/mcph/latest/integrations/github/evals/) covers
+writing the tasks, saving the credential and capping the cost. For a working setup, see
+[`demo-server`](https://github.com/mcp-harness-labs/demo-server) and its
+[eval regression sample](https://github.com/mcp-harness-labs/demo-server/pull/9).
+
 ## Inputs
 
 | Input | Default | Meaning |
@@ -62,7 +87,7 @@ The first pull request has nothing to compare with until a push to `main` has ru
 | `trace-glob` | | Recorded traces to check, such as `.mcph/traces/*.jsonl`. |
 | `run-evals` | `false` | Runs the eval suites. This may call models, with your credentials in `env`. |
 | `eval-suites` | all | Space-separated suite names. |
-| `eval-args` | | Extra options for `mcph eval run`, such as `--repeat 2`. |
+| `eval-args` | | Extra options for `mcph eval run`, such as `--require-scores`. |
 | `resolve-names` | `false` | Shows names instead of opaque IDs in the comment and check run. |
 | `fail-on-breaking` | `true` | Fails the step when the report's status is `fail`: a breaking change, a new Doctor error, a failed trace or an eval regression. |
 | `api-url` | `https://api.mcph.cloud/v1/analyze` | Analyze endpoint. |

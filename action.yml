@@ -25,7 +25,7 @@ inputs:
     description: "Space-separated suite names (default: all)."
     default: ""
   eval-args:
-    description: "Extra options for mcph eval run, such as '--repeat 2'."
+    description: "Extra options for mcph eval run, such as '--require-scores'."
     default: ""
   resolve-names:
     description: "Show local names instead of opaque IDs in the comment and check run. Names are replaced on the runner."
