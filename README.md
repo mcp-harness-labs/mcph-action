@@ -1,2 +1,120 @@
 # mcph-action
-Github Action for mcph
+
+GitHub Action for [mcph](https://github.com/mcp-harness-labs/mcph). On a pull request it reports, against
+`main`, what changed in your MCP server: tool contracts, Doctor findings, recorded traces and eval results.
+
+`mcph` runs on your runner. Only redacted telemetry (opaque IDs and statistics) is sent to
+`https://api.mcph.cloud`, which stores the baseline and writes the report.
+
+## Setup
+
+1. Add an [`mcph.yaml`](https://mcp-harness-labs.github.io/mcph/latest/) for your server.
+2. Create a project key and save it as the repository secret `MCPH_REDACTION_KEY`:
+
+   ```bash
+   openssl rand -hex 32 | gh secret set MCPH_REDACTION_KEY
+   ```
+
+   The key never leaves the runner. A new key starts a new baseline.
+3. Add the workflow:
+
+```yaml
+name: mcph
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main] # records the baseline
+
+permissions:
+  contents: read
+  id-token: write # authenticates to api.mcph.cloud; there is no API key
+  pull-requests: write # the report comment
+  checks: write # the check run
+
+jobs:
+  mcph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e . # whatever your server needs to start
+      - uses: mcp-harness-labs/mcph-action@v1
+        with:
+          config: mcph.yaml
+          resolve-names: "true"
+        env:
+          MCPH_REDACTION_KEY: ${{ secrets.MCPH_REDACTION_KEY }}
+```
+
+The first pull request has nothing to compare with until a push to `main` has run.
+
+## Inputs
+
+| Input | Default | Meaning |
+| :--- | :--- | :--- |
+| `config` | `mcph.yaml` | Path from the repository root. Each path has its own baseline and comment. |
+| `upload` | `true` | `false` runs the checks locally and sends nothing. |
+| `doctor-strict` | `false` | Runs Doctor with `--strict` and fails the step when it fails. |
+| `trace-glob` | | Recorded traces to check, such as `.mcph/traces/*.jsonl`. |
+| `run-evals` | `false` | Runs the eval suites. This may call models, with your credentials in `env`. |
+| `eval-suites` | all | Space-separated suite names. |
+| `eval-args` | | Extra options for `mcph eval run`, such as `--repeat 2`. |
+| `resolve-names` | `false` | Shows names instead of opaque IDs in the comment and check run. |
+| `fail-on-breaking` | `true` | Fails the step when the report's status is `fail`: a breaking change, a new Doctor error, a failed trace or an eval regression. |
+| `api-url` | `https://api.mcph.cloud/v1/analyze` | Analyze endpoint. |
+
+## Outputs
+
+| Output | Value |
+| :--- | :--- |
+| `status` | `pass`, `warn`, `fail`, `quota_exhausted`, `diff_unavailable`, `skipped_fork` or `skipped_upload`. |
+| `breaking-changes` | Number of breaking changes; `0` when nothing was compared. |
+
+## When the step fails
+
+| Situation | Step |
+| :--- | :--- |
+| Status `fail` with `fail-on-breaking` | fails |
+| `doctor-strict` and Doctor fails | fails, after the upload |
+| Invalid config, missing key or permission, request refused by the API | fails |
+| PR credits used up (`quota_exhausted`) | passes |
+| API unreachable or in error (`diff_unavailable`) | passes |
+| Pull request from a fork (`skipped_fork`) or `upload: false` | passes |
+
+GitHub gives fork pull requests neither secrets nor an OIDC token, so for them the checks only run locally.
+Dependabot pull requests need `MCPH_REDACTION_KEY` among the Dependabot secrets.
+
+## Privacy
+
+- Uploaded: opaque IDs (HMAC with your key), counts, fingerprints, token estimates, eval results and costs,
+  the config path, and the commit and pull request numbers. No names, schemas, descriptions or traces.
+- Names used by `resolve-names` stay in a private directory under `$RUNNER_TEMP`, removed at the end of the
+  step. They appear only in the comment and the check run, which anyone who can read the repository can see.
+  The job summary keeps the opaque IDs.
+- Trace failures show the tool name and a fixed reason, never the diagnostic message, which can quote
+  argument values.
+- When nothing is uploaded (fork or `upload: false`), `mcph` prints its usual report, names included, to the
+  job log.
+
+## Requirements
+
+- A Linux or macOS runner.
+- The action uses the `mcph` on `PATH` if it is 1.2.2 or newer. Otherwise it installs one into its own
+  environment, so your server's dependencies stay as they are. Custom rule packs written in Python need your
+  own `mcph`, installed next to them.
+- With several servers in `mcph.yaml`, their tools are compared together, as one gateway.
+
+## Contributing
+
+```bash
+uv run --python 3.12 --with pytest --with pyyaml pytest
+actionlint
+```
+
+## License
+
+[Apache-2.0](LICENSE)

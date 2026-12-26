@@ -1,0 +1,84 @@
+name: "mcph: MCP pull request checks"
+description: "Report MCP server contract changes, Doctor findings, trace failures and eval regressions on pull requests."
+author: "mcp-harness-labs"
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  config:
+    description: "Path to mcph.yaml, relative to the repository root. Each path has its own baseline."
+    default: "mcph.yaml"
+  upload:
+    description: "Send redacted telemetry to the API and post the report. With 'false' the checks only run locally."
+    default: "true"
+  doctor-strict:
+    description: "Run Doctor with --strict and fail the step when it fails."
+    default: "false"
+  trace-glob:
+    description: "Glob of recorded traces to check, such as .mcph/traces/*.jsonl."
+    default: ""
+  run-evals:
+    description: "Run the eval suites of mcph.yaml. This may call models, with your credentials."
+    default: "false"
+  eval-suites:
+    description: "Space-separated suite names (default: all)."
+    default: ""
+  eval-args:
+    description: "Extra options for mcph eval run, such as '--repeat 2'."
+    default: ""
+  resolve-names:
+    description: "Show local names instead of opaque IDs in the comment and check run. Names are replaced on the runner."
+    default: "false"
+  fail-on-breaking:
+    description: "Fail the step when the report's status is 'fail'."
+    default: "true"
+  api-url:
+    description: "Analyze endpoint."
+    default: "https://api.mcph.cloud/v1/analyze"
+
+outputs:
+  status:
+    description: "pass, warn, fail, quota_exhausted, diff_unavailable, skipped_fork or skipped_upload."
+    value: ${{ steps.report.outputs.status }}
+  breaking-changes:
+    description: "Number of breaking changes (0 when nothing was compared)."
+    value: ${{ steps.report.outputs.breaking-changes }}
+
+runs:
+  using: "composite"
+  steps:
+    # Inputs are passed as environment variables, so that they are never parsed as shell code.
+    - name: Run mcph checks
+      id: collect
+      shell: bash
+      env:
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_UPLOAD: ${{ inputs.upload }}
+        INPUT_DOCTOR_STRICT: ${{ inputs.doctor-strict }}
+        INPUT_TRACE_GLOB: ${{ inputs.trace-glob }}
+        INPUT_RUN_EVALS: ${{ inputs.run-evals }}
+        INPUT_EVAL_SUITES: ${{ inputs.eval-suites }}
+        INPUT_EVAL_ARGS: ${{ inputs.eval-args }}
+        INPUT_RESOLVE_NAMES: ${{ inputs.resolve-names }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: python3 "$ACTION_PATH/scripts/compile_payload.py"
+
+    - name: Upload and report
+      id: report
+      shell: bash
+      env:
+        INPUT_DOCTOR_STRICT: ${{ inputs.doctor-strict }}
+        INPUT_FAIL_ON_BREAKING: ${{ inputs.fail-on-breaking }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+        WORK_DIR: ${{ steps.collect.outputs.work-dir }}
+        GITHUB_TOKEN: ${{ github.token }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: python3 "$ACTION_PATH/scripts/upload_and_report.py"
+
+    - name: Remove local files
+      if: ${{ always() && steps.collect.outputs.work-dir != '' }}
+      shell: bash
+      env:
+        WORK_DIR: ${{ steps.collect.outputs.work-dir }}
+      run: rm -rf "$WORK_DIR"
