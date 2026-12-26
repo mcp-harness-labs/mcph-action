@@ -1,0 +1,20 @@
+extends:
+  - builtin:core
+
+servers:
+  - name: orders
+    transport: stdio
+    command: python
+    args: ["server.py"]
+
+agents:
+  recorded:
+    preset: replay
+    trace: session.jsonl
+
+eval:
+  suites:
+    - name: orders
+      path: suite.yaml
+      target: orders
+      runner: recorded

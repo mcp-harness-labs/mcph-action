@@ -1,0 +1,5 @@
+# Replayed against a recorded session, so no model is called.
+tasks:
+  - id: orders-session
+    checks:
+      - expect_tools: [get_order, list_orders]
