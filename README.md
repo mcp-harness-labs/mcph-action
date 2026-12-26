@@ -87,7 +87,7 @@ writing the tasks, saving the credential and capping the cost. For a working set
 | `trace-glob` | | Recorded traces to check, such as `.mcph/traces/*.jsonl`. |
 | `run-evals` | `false` | Runs the eval suites. This may call models, with your credentials in `env`. |
 | `eval-suites` | all | Space-separated suite names. |
-| `eval-args` | | Extra options for `mcph eval run`, such as `--repeat 2`. |
+| `eval-args` | | Extra options for `mcph eval run`, such as `--require-scores`. |
 | `resolve-names` | `false` | Shows names instead of opaque IDs in the comment and check run. |
 | `fail-on-breaking` | `true` | Fails the step when the report's status is `fail`: a breaking change, a new Doctor error, a failed trace or an eval regression. |
 | `api-url` | `https://api.mcph.cloud/v1/analyze` | Analyze endpoint. |
