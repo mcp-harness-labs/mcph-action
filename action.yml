@@ -34,7 +34,7 @@ inputs:
     description: "Fail the step when the report's status is 'fail'."
     default: "true"
   link-members:
-    description: "On the paying org: the orgs that share its Scale subscription, or 'none'. Only links, runs no checks."
+    description: "On the paying org: the orgs that share its PR quota, or 'none'. Only links, runs no checks."
     default: ""
   member-of:
     description: "On a linked org: the org that pays, or 'none'. Only links, runs no checks."

@@ -90,14 +90,14 @@ writing the tasks, saving the credential and capping the cost. For a working set
 | `eval-args` | | Extra options for `mcph eval run`, such as `--require-scores`. |
 | `resolve-names` | `false` | Shows names instead of opaque IDs in the comment and check run. |
 | `fail-on-breaking` | `true` | Fails the step when the report's status is `fail`: a breaking change, a new Doctor error, a failed trace or an eval regression. |
-| `link-members` | | On the paying org: up to 5 orgs that share its Scale plan, or `none`. See [below](#one-scale-subscription-for-several-orgs). |
+| `link-members` | | On the paying org: up to 5 orgs that share its PR quota, or `none`. See [below](#linking-orgs-to-share-pr-quota). |
 | `member-of` | | On a linked org: the org that pays, or `none`. |
 | `api-url` | `https://api.mcph.cloud/v1/analyze` | Analyze endpoint. |
 
-## One Scale subscription for several orgs
+## Linking orgs to share PR quota
 
-A Scale subscription covers up to 5 more organizations or users: they get the Scale plan and share its
-private PR quota and top-ups. Each side declares the link once, with a workflow in its **`.github`
+A paying organization or user can share its PR quota with up to 5 others. Each side declares the link once,
+with a workflow in its **`.github`
 repository**, on the default branch (`main` or `master`). Anyone who can write to that repository can change
 the link, so restrict it.
 

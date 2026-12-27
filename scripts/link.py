@@ -1,4 +1,4 @@
-"""Registers a link between GitHub owners, which shares one Scale subscription, through POST /v1/link."""
+"""Registers a link between GitHub owners, which share a PR quota, through POST /v1/link."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ STATUSES = {
     "waiting_for_member": "waiting: it still has to run this action with member-of",
     "waiting_for_payer": "waiting: the payer does not list it in link-members",
     "member_has_own_plan": "not linked: the member has its own paid plan",
-    "payer_not_on_scale": "not linked: the payer is not on the Scale plan",
+    "payer_not_on_scale": "not linked: the payer's plan does not include linking",
 }
 
 
@@ -66,7 +66,7 @@ def link(members: str, payer: str, api_url: str) -> list[str]:
         answer = send(api_url, {"link_members": list(ids.values())})
         names = {found: name for name, found in ids.items()}
         lines = [f"{names[m['owner_id']]}: {STATUSES.get(m['status'], m['status'])}" for m in answer["members"]]
-        return lines or ["No organization is linked to this subscription."]
+        return lines or ["No organization is linked."]
     names = owner_names(payer, "member-of")
     if len(names) > 1:
         raise Rejected("member-of takes one organization or user name")
