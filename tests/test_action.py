@@ -30,10 +30,12 @@ def run_action(runner, **inputs):
 
     failed = False
     for index, step in enumerate(ACTION["runs"]["steps"]):
-        if "if" in step:  # Only the cleanup has a condition, and it holds once there is a directory.
-            if not steps["collect"].get("work-dir"):
+        condition = step.get("if", "")
+        linking = bool(values["link-members"] or values["member-of"])
+        if condition.startswith("${{ always()"):  # The cleanup: it holds once there is a directory.
+            if not steps.get("collect", {}).get("work-dir"):
                 continue
-        elif failed:
+        elif failed or (condition and linking == ("== ''" in condition)):
             continue
         output = runner.root / f"step-{index}"
         output.write_text("")
@@ -56,6 +58,13 @@ def test_without_upload(runner, fake):
     failed, outputs, _ = run_action(runner, upload="false")
     assert not failed and outputs == {"status": "skipped_upload", "breaking-changes": "0"}
     assert fake.requests == []
+
+
+def test_linking_runs_no_checks(runner, fake):
+    fake.users, fake.link = {"acme": 1}, (200, {"member_of": "1", "status": "linked"})
+    failed, _, _ = run_action(runner, **{"api-url": f"{fake.url}/v1/analyze", "member-of": "acme"})
+    assert not failed and fake.of("POST", "/v1/link")
+    assert runner.commands() == [] and not fake.of("POST", "/v1/analyze")
 
 
 @pytest.mark.parametrize("name", ["eval-args", "trace-glob"])

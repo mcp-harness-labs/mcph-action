@@ -33,6 +33,12 @@ inputs:
   fail-on-breaking:
     description: "Fail the step when the report's status is 'fail'."
     default: "true"
+  link-members:
+    description: "On the paying org: the orgs that share its PR quota, or 'none'. Only links, runs no checks."
+    default: ""
+  member-of:
+    description: "On a linked org: the org that pays, or 'none'. Only links, runs no checks."
+    default: ""
   api-url:
     description: "Analyze endpoint."
     default: "https://api.mcph.cloud/v1/analyze"
@@ -49,8 +55,20 @@ runs:
   using: "composite"
   steps:
     # Inputs are passed as environment variables, so that they are never parsed as shell code.
+    - name: Link GitHub owners
+      if: ${{ inputs.link-members != '' || inputs.member-of != '' }}
+      shell: bash
+      env:
+        INPUT_LINK_MEMBERS: ${{ inputs.link-members }}
+        INPUT_MEMBER_OF: ${{ inputs.member-of }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+        GITHUB_TOKEN: ${{ github.token }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: python3 "$ACTION_PATH/scripts/link.py"
+
     - name: Run mcph checks
       id: collect
+      if: ${{ inputs.link-members == '' && inputs.member-of == '' }}
       shell: bash
       env:
         INPUT_CONFIG: ${{ inputs.config }}
@@ -66,6 +84,7 @@ runs:
 
     - name: Upload and report
       id: report
+      if: ${{ inputs.link-members == '' && inputs.member-of == '' }}
       shell: bash
       env:
         INPUT_DOCTOR_STRICT: ${{ inputs.doctor-strict }}
