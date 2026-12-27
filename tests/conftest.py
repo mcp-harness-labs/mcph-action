@@ -26,6 +26,8 @@ class Fake:
         self.requests = []
         self.comments = []
         self.api = (200, REPORT)
+        self.link = (200, {})
+        self.users = {}
         self.github_status = 200
         self.url = ""
 
@@ -52,6 +54,11 @@ def fake():
                 status, body = 200, {"value": "oidc-jwt"}
             elif self.path == "/v1/analyze":
                 status, body = state.api
+            elif self.path == "/v1/link":
+                status, body = state.link
+            elif self.path.startswith("/users/"):
+                login = self.path.removeprefix("/users/")
+                status, body = (200, {"id": state.users[login]}) if login in state.users else (404, {})
             elif self.path == "/redirect":
                 status, body = 307, {}
             else:

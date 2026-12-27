@@ -56,10 +56,15 @@ def oidc_token() -> str:
         raise Unavailable(f"GitHub issued no OIDC token ({type(exc).__name__})") from None
 
 
-def upload(api_url: str, payload: bytes) -> dict:
+def https_only(api_url: str) -> str:
     parts = urllib.parse.urlsplit(api_url)
     if parts.scheme != "https" and parts.hostname not in ("127.0.0.1", "localhost"):
         raise Rejected("api-url must use https")
+    return api_url
+
+
+def upload(api_url: str, payload: bytes) -> dict:
+    https_only(api_url)
     token = oidc_token()
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json", "Content-Encoding": "gzip"}
     try:
@@ -93,8 +98,12 @@ def localize(report: str, names: dict, failures: list[str]) -> str:
     return re.sub(r"\b[0-9a-f]{64}\b", name_of, report)
 
 
+def github_url() -> str:
+    return os.environ.get("GITHUB_API_URL", "https://api.github.com")
+
+
 def github(path: str, body: dict | None = None, method: str = "GET") -> object:
-    url = f"{os.environ.get('GITHUB_API_URL', 'https://api.github.com')}/repos/{os.environ['GITHUB_REPOSITORY']}{path}"
+    url = f"{github_url()}/repos/{os.environ['GITHUB_REPOSITORY']}{path}"
     headers = {
         "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
         "Accept": "application/vnd.github+json",

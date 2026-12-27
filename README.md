@@ -90,7 +90,52 @@ writing the tasks, saving the credential and capping the cost. For a working set
 | `eval-args` | | Extra options for `mcph eval run`, such as `--require-scores`. |
 | `resolve-names` | `false` | Shows names instead of opaque IDs in the comment and check run. |
 | `fail-on-breaking` | `true` | Fails the step when the report's status is `fail`: a breaking change, a new Doctor error, a failed trace or an eval regression. |
+| `link-members` | | On the paying org: up to 5 orgs that share its Scale plan, or `none`. See [below](#one-scale-subscription-for-several-orgs). |
+| `member-of` | | On a linked org: the org that pays, or `none`. |
 | `api-url` | `https://api.mcph.cloud/v1/analyze` | Analyze endpoint. |
+
+## One Scale subscription for several orgs
+
+A Scale subscription covers up to 5 more organizations or users: they get the Scale plan and share its
+private PR quota and top-ups. Each side declares the link once, with a workflow in its **`.github`
+repository**, on the default branch (`main` or `master`). Anyone who can write to that repository can change
+the link, so restrict it.
+
+```yaml
+# <paying-org>/.github/.github/workflows/mcph-link.yml
+name: mcph link
+
+on: workflow_dispatch
+
+permissions:
+  id-token: write
+
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: mcp-harness-labs/mcph-action@v1
+        with:
+          link-members: |
+            acme-labs
+            acme-tools
+```
+
+Each linked org adds the same workflow to its own `.github` repository, with this step instead:
+
+```yaml
+      - uses: mcp-harness-labs/mcph-action@v1
+        with:
+          member-of: acme
+```
+
+Run both from the Actions tab. The run prints whether each org is linked or what is still missing. The
+workflows for your pull requests do not change.
+
+- `link-members` replaces the previous list. To add or remove an org, edit it and run again.
+- `none` removes the link, on either side.
+- With either input set, the action only links: it runs no checks and needs no checkout or project key.
+- A linked org must be on the Free plan itself. Its public PRs still use its own 100 a month.
 
 ## Outputs
 
